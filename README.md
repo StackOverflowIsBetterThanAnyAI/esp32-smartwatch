@@ -12,6 +12,7 @@ A DIY smartwatch built on the **Waveshare ESP32-S3-Touch-LCD-1.69**, connected t
 | 4   | Time                | Watch face, time survives a restart (real-time clock) | ✅ done |
 | 5   | Phone link          | Pair Chronos, time comes from the phone               | ✅ done |
 | 6   | Notifications       | WhatsApp & co. on the watch                           | ✅ done |
+| 6b  | Notification list   | Last 20 in flash, open, delete one or all             | ✅ done |
 | 7   | Weather             | Temperature and forecast                              |        |
 | 8   | Music remote        | Play/pause/next/previous/volume                       |        |
 | 9   | Display automation  | Raise wrist = on, off after 8 s                       |        |
@@ -55,26 +56,26 @@ The converter targets LVGL 9.3+. With our LVGL 9.2, delete the line `.static_bit
 
 Emojis are not in the font. Common ones become text (😂 → `xD`, 👍 → `(y)`, ❤️ → `<3`), the rest is left out. The list is in [src/text_util.h](src/text_util.h).
 
-## Step 6: test notifications
+## Notifications
 
-On the phone first:
+On the phone, give Chronos **notification access** (Settings > Apps > Special app access > Notification access) and pick in Chronos which apps are forwarded.
 
-- Give Chronos **notification access** (the app asks, otherwise: Settings > Apps > Special app access > Notification access).
-- In Chronos, pick which apps are forwarded to the watch.
+A new notification shows as a popup and the watch beeps twice. Tap the popup to close it, otherwise it closes after 10 s. The envelope at the top of the watch face shows how many are stored. The last 20 are kept in flash and survive a restart.
 
-Then send yourself a WhatsApp message or SMS:
+## Step 6b: test the notification list
 
-- A **popup** appears with app name, title (usually the sender) and text, and the watch **beeps twice**.
-- Umlauts and ß show correctly, common emojis appear as text (`:)`, `<3`, `(y)`), no boxes.
-- A tap on the popup closes it, otherwise it closes after **10 s**.
-- The envelope counter at the top of the watch face counts up.
+- Tap the **envelope**: the list opens, newest first, with app, date/time, sender and the first line of text.
+- Tap an entry: the full message opens as a popup.
+- Tap **✕** on an entry: only this one disappears, the counter goes down.
+- **Clear all** at the bottom: the list is empty, the envelope disappears from the watch face.
+- **Back** returns to the watch face.
+- Unplug USB and plug it back in: the stored notifications are still there.
+- With more than 20, the oldest one is dropped.
 
 | Problem                                 | Fix                                                                   |
 | --------------------------------------- | --------------------------------------------------------------------- |
-| Nothing arrives, serial shows nothing   | Check notification access and the app selection in Chronos            |
-| Popup appears, but no beep              | Report back: buzzer issue                                             |
-| Build error `font_latin_14` undefined   | The font files are missing, see "Fonts for phone text"                |
-| Text shows boxes or strange characters  | Report back with the message text                                     |
+| Envelope does not react to taps         | Tap slightly below the envelope and report back                       |
+| List is empty after a restart           | Report back with the serial output                                    |
 
 Once everything looks right, we continue with step 7 (weather).
 

@@ -77,12 +77,22 @@ static bool readChip(int16_t& x, int16_t& y)
 
 static void readCb(lv_indev_t*, lv_indev_data_t* data)
 {
+    // Debounce: the CST816T drops out for single reads while the finger is still down.
+    static constexpr int RELEASE_READS = 3;
+    static int emptyReads = RELEASE_READS;
+
     int16_t x, y;
     bool pressed = readChip(x, y);
     if (pressed)
     {
+        emptyReads = 0;
         lastX = x;
         lastY = y;
+    }
+    else if (emptyReads < RELEASE_READS)
+    {
+        emptyReads++;
+        pressed = emptyReads < RELEASE_READS;
     }
     data->point.x = lastX;
     data->point.y = lastY;

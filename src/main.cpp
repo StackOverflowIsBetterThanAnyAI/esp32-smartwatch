@@ -24,20 +24,23 @@ static void buildWatchFace()
     lv_obj_remove_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
 
     batteryLabel = lv_label_create(scr);
-    lv_obj_set_style_text_font(batteryLabel, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_font(batteryLabel, &lv_font_montserrat_16, 0);
     lv_obj_set_style_text_color(batteryLabel, lv_color_hex(0x9E9E9E), 0);
-    lv_obj_align(batteryLabel, LV_ALIGN_TOP_RIGHT, -36, 16);
+    lv_obj_align(batteryLabel, LV_ALIGN_TOP_RIGHT, -34, 16);
 
     bluetoothLabel = lv_label_create(scr);
     lv_label_set_text(bluetoothLabel, LV_SYMBOL_BLUETOOTH);
-    lv_obj_set_style_text_font(bluetoothLabel, &lv_font_montserrat_16, 0);
-    lv_obj_align(bluetoothLabel, LV_ALIGN_TOP_LEFT, 40, 14);
+    lv_obj_set_style_text_font(bluetoothLabel, &lv_font_montserrat_20, 0);
+    lv_obj_align(bluetoothLabel, LV_ALIGN_TOP_LEFT, 38, 14);
 
     notifyLabel = lv_label_create(scr);
-    lv_obj_set_style_text_font(notifyLabel, &lv_font_montserrat_14, 0);
-    lv_obj_set_style_text_color(notifyLabel, lv_color_hex(0x9E9E9E), 0);
-    lv_obj_align(notifyLabel, LV_ALIGN_TOP_MID, 0, 16);
-    lv_label_set_text(notifyLabel, "");
+    lv_obj_set_style_text_font(notifyLabel, &lv_font_montserrat_28, 0);
+    lv_obj_set_style_text_color(notifyLabel, lv_color_hex(0xBDBDBD), 0);
+    lv_obj_align(notifyLabel, LV_ALIGN_TOP_MID, 0, 40);
+    lv_obj_add_flag(notifyLabel, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_ext_click_area(notifyLabel, 24);
+    lv_obj_add_event_cb(notifyLabel, [](lv_event_t*) { notifyOpenList(); }, LV_EVENT_CLICKED,
+                        nullptr);
 
     timeLabel = lv_label_create(scr);
     lv_obj_set_style_text_font(timeLabel, &lv_font_montserrat_48, 0);
@@ -53,6 +56,18 @@ static void buildWatchFace()
     lv_obj_set_style_text_font(dateLabel, &lv_font_montserrat_16, 0);
     lv_obj_set_style_text_color(dateLabel, lv_color_hex(0x9E9E9E), 0);
     lv_obj_align(dateLabel, LV_ALIGN_CENTER, 0, 64);
+}
+
+static void showNotifyCount()
+{
+    const int count = notifyCount();
+    if (count == 0)
+    {
+        lv_obj_add_flag(notifyLabel, LV_OBJ_FLAG_HIDDEN);
+        return;
+    }
+    lv_label_set_text_fmt(notifyLabel, LV_SYMBOL_ENVELOPE " %d", count);
+    lv_obj_remove_flag(notifyLabel, LV_OBJ_FLAG_HIDDEN);
 }
 
 static void showTime()
@@ -87,7 +102,9 @@ void setup()
     touchInit();
     rtcInit(__DATE__, __TIME__);
     phoneInit();
+    notifyInit();
     buildWatchFace();
+    showNotifyCount();
 }
 
 void loop()
@@ -101,6 +118,7 @@ void loop()
         phoneSetBattery(batteryPercent());
         lv_obj_set_style_text_color(bluetoothLabel,
                                     lv_color_hex(phoneConnected() ? 0x2196F3 : 0x424242), 0);
+        showNotifyCount();
     }
 
     phoneLoop();
@@ -108,8 +126,8 @@ void loop()
     if (phonePollNotification(n))
     {
         Serial.printf("Notification from %s: %s\n", n.app.c_str(), n.title.c_str());
-        notifyShow(n);
-        lv_label_set_text_fmt(notifyLabel, LV_SYMBOL_ENVELOPE " %d", notifyCount());
+        notifyAdd(n);
+        showNotifyCount();
         lv_timer_handler();
         beepNotification();
     }

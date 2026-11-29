@@ -19,5 +19,8 @@ constexpr bool TOUCH_SWAP_XY = false;
 constexpr bool TOUCH_MIRROR_X = false;
 constexpr bool TOUCH_MIRROR_Y = false;
 
+// Notifications kept in flash, the oldest is dropped when full
+constexpr int NOTIFY_MAX = 20;
+
 // Hold PWR this long to power off
 constexpr uint32_t POWER_OFF_HOLD_MS = 2000;
