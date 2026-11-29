@@ -11,6 +11,8 @@ void powerInit()
 
     pinMode(PIN_SYS_OUT, INPUT);
     pinMode(PIN_BOOT, INPUT_PULLUP);
+    pinMode(PIN_BUZZER, OUTPUT);
+    digitalWrite(PIN_BUZZER, LOW);
 
     analogReadResolution(12);
     batteryUpdate();
@@ -103,6 +105,13 @@ int batteryPercent()
         }
     }
     return 100;
+}
+
+void beepNotification()
+{
+    tone(PIN_BUZZER, 2000, 60);
+    delay(110);
+    tone(PIN_BUZZER, 2600, 60);
 }
 
 void powerOff()

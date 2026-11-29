@@ -11,7 +11,7 @@ A DIY smartwatch built on the **Waveshare ESP32-S3-Touch-LCD-1.69**, connected t
 | 3   | Battery and buttons | Battery level in %, PWR button powers off             | 🟡 buttons ok, battery test pending |
 | 4   | Time                | Watch face, time survives a restart (real-time clock) | ✅ done |
 | 5   | Phone link          | Pair Chronos, time comes from the phone               | ✅ done |
-| 6   | Notifications       | WhatsApp & co. on the watch                           |        |
+| 6   | Notifications       | WhatsApp & co. on the watch                           | ✅ done |
 | 7   | Weather             | Temperature and forecast                              |        |
 | 8   | Music remote        | Play/pause/next/previous/volume                       |        |
 | 9   | Display automation  | Raise wrist = on, off after 8 s                       |        |
@@ -29,22 +29,54 @@ The `later/` folder holds an already written draft for all steps. It is **not** 
 4. Click **→ (Upload)** in the blue bar at the bottom.
     - If uploading fails: unplug USB, hold the BOOT button while plugging it back in, release BOOT and upload again.
 
-## Step 5: test the phone link
-
-The first build downloads the ChronosESP32 and NimBLE libraries, so it takes a bit longer.
+## Pairing with the phone
 
 1. Install **Chronos** from the Play Store, allow Bluetooth and location access.
 2. In the app, add a watch and pick **"ESP32 Watch"**.
-3. The **Bluetooth symbol** at the top left of the watch turns blue. The serial monitor shows `Phone connected`.
-4. Unplug USB and plug it back in: the watch is back at the build time. As soon as the app reconnects, it jumps to the correct time and the serial monitor shows `Time from phone: ...`.
+3. The **Bluetooth symbol** at the top left of the watch turns blue and the time is synced.
 
-| Problem                                    | Fix                                                                         |
-| ------------------------------------------ | --------------------------------------------------------------------------- |
-| "ESP32 Watch" does not show up in the app  | Turn phone Bluetooth off and on, check that the app has location access     |
-| Connected, but the time stays wrong        | In the app, use "Sync time" (or reconnect) and report back the serial output |
-| App does not reconnect after a restart     | Check that Chronos may run in the background (Android battery settings)     |
+If the app does not reconnect after a restart, allow Chronos to run in the background (Android battery settings).
 
-Once everything looks right, we continue with step 6 (notifications).
+## Fonts for phone text
+
+The built-in LVGL fonts are ASCII only. Text from the phone uses two extra fonts with umlauts, ß and other European letters. Create them once with the [LVGL Font Converter](https://lvgl.io/tools/fontconverter):
+
+| Field               | Value                                                                          |
+| ------------------- | ------------------------------------------------------------------------------ |
+| Name                | `font_latin_14` (second run: `font_latin_16`)                                  |
+| Size                | `14` (second run: `16`)                                                        |
+| Bpp                 | `4 bit-per-pixel`                                                              |
+| TTF/WOFF font       | `.pio/libdeps/watch/lvgl/scripts/built_in_font/Montserrat-Medium.ttf`          |
+| Range               | `0x20-0x7E,0xA0-0x17F,0x2013-0x2014,0x2018-0x201E,0x2022,0x2026,0x20AC`        |
+
+Leave everything else as it is, click **Convert** and save the files as `src/fonts/font_latin_14.c` and `src/fonts/font_latin_16.c`.
+
+The converter targets LVGL 9.3+. With our LVGL 9.2, delete the line `.static_bitmap = 0,` near the end of each file.
+
+Emojis are not in the font. Common ones become text (😂 → `xD`, 👍 → `(y)`, ❤️ → `<3`), the rest is left out. The list is in [src/text_util.h](src/text_util.h).
+
+## Step 6: test notifications
+
+On the phone first:
+
+- Give Chronos **notification access** (the app asks, otherwise: Settings > Apps > Special app access > Notification access).
+- In Chronos, pick which apps are forwarded to the watch.
+
+Then send yourself a WhatsApp message or SMS:
+
+- A **popup** appears with app name, title (usually the sender) and text, and the watch **beeps twice**.
+- Umlauts and ß show correctly, common emojis appear as text (`:)`, `<3`, `(y)`), no boxes.
+- A tap on the popup closes it, otherwise it closes after **10 s**.
+- The envelope counter at the top of the watch face counts up.
+
+| Problem                                 | Fix                                                                   |
+| --------------------------------------- | --------------------------------------------------------------------- |
+| Nothing arrives, serial shows nothing   | Check notification access and the app selection in Chronos            |
+| Popup appears, but no beep              | Report back: buzzer issue                                             |
+| Build error `font_latin_14` undefined   | The font files are missing, see "Fonts for phone text"                |
+| Text shows boxes or strange characters  | Report back with the message text                                     |
+
+Once everything looks right, we continue with step 7 (weather).
 
 ### Still open from step 3 (needs a battery)
 
@@ -53,6 +85,6 @@ Once everything looks right, we continue with step 6 (notifications).
 
 ## Known limitations (later steps)
 
-- **Umlauts:** The built-in fonts are ASCII only. Text from the phone is transliterated ("ä" becomes "ae") and emojis are removed. A custom font made with the [LVGL Font Converter](https://lvgl.io/tools/fontconverter) would fix this.
+- **Emojis:** Only common emojis are shown, as text. Real (monochrome) emojis would need an extra emoji font.
 - **Events:** Chronos does not sync a calendar. The date page shows the reminders your calendar app sends as notifications.
 - **Battery life:** Bluetooth stays on so notifications arrive. With a 400 mAh battery, expect roughly one day. The ESP32's light sleep mode could stretch that later.

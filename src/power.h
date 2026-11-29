@@ -17,5 +17,8 @@ ButtonEvent powerPollButtons();
 void batteryUpdate();
 int batteryPercent();
 
+// Two short beeps, blocks for about 170 ms
+void beepNotification();
+
 // Cuts battery power. On USB power the watch keeps running.
 void powerOff();

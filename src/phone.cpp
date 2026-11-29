@@ -5,9 +5,20 @@
 
 static ChronosESP32 watch(WATCH_NAME);
 
-// Chronos callbacks run in the Bluetooth task, so they only set flags for phoneLoop()
+// Chronos callbacks run in the Bluetooth task, so they only hand data over to loop()
 static volatile bool timeReceived = false;
 static volatile bool connectionChanged = false;
+static SemaphoreHandle_t notifyMutex;
+static Notification pendingNotification;
+static bool notificationPending = false;
+
+static void onNotification(Notification n)
+{
+    xSemaphoreTake(notifyMutex, portMAX_DELAY);
+    pendingNotification = n;
+    notificationPending = true;
+    xSemaphoreGive(notifyMutex);
+}
 
 static void onConnection(bool)
 {
@@ -30,8 +41,10 @@ void phoneInit()
         watch.setTime(t.second, t.minute, t.hour, t.day, t.month, t.year);
     }
 
+    notifyMutex = xSemaphoreCreateMutex();
     watch.setConnectionCallback(onConnection);
     watch.setConfigurationCallback(onConfig);
+    watch.setNotificationCallback(onNotification);
     watch.set24Hour(true);
     watch.begin();
 }
@@ -60,6 +73,22 @@ void phoneLoop()
         Serial.printf("Time from phone: %02d:%02d:%02d %02d.%02d.%04d\n", t.hour, t.minute,
                       t.second, t.day, t.month, t.year);
     }
+}
+
+bool phonePollNotification(PhoneNotification& out)
+{
+    bool got = false;
+    xSemaphoreTake(notifyMutex, portMAX_DELAY);
+    if (notificationPending)
+    {
+        out.app = pendingNotification.app;
+        out.title = pendingNotification.title;
+        out.message = pendingNotification.message;
+        notificationPending = false;
+        got = true;
+    }
+    xSemaphoreGive(notifyMutex);
+    return got;
 }
 
 bool phoneConnected()

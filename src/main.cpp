@@ -1,4 +1,5 @@
 #include "lcd.h"
+#include "notify.h"
 #include "phone.h"
 #include "power.h"
 #include "rtc.h"
@@ -11,6 +12,7 @@ static lv_obj_t* secondsLabel;
 static lv_obj_t* dateLabel;
 static lv_obj_t* batteryLabel;
 static lv_obj_t* bluetoothLabel;
+static lv_obj_t* notifyLabel;
 
 static const char* const WEEKDAYS[] = {"Sunday",   "Monday", "Tuesday", "Wednesday",
                                        "Thursday", "Friday", "Saturday"};
@@ -30,6 +32,12 @@ static void buildWatchFace()
     lv_label_set_text(bluetoothLabel, LV_SYMBOL_BLUETOOTH);
     lv_obj_set_style_text_font(bluetoothLabel, &lv_font_montserrat_16, 0);
     lv_obj_align(bluetoothLabel, LV_ALIGN_TOP_LEFT, 40, 14);
+
+    notifyLabel = lv_label_create(scr);
+    lv_obj_set_style_text_font(notifyLabel, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(notifyLabel, lv_color_hex(0x9E9E9E), 0);
+    lv_obj_align(notifyLabel, LV_ALIGN_TOP_MID, 0, 16);
+    lv_label_set_text(notifyLabel, "");
 
     timeLabel = lv_label_create(scr);
     lv_obj_set_style_text_font(timeLabel, &lv_font_montserrat_48, 0);
@@ -96,6 +104,15 @@ void loop()
     }
 
     phoneLoop();
+    PhoneNotification n;
+    if (phonePollNotification(n))
+    {
+        Serial.printf("Notification from %s: %s\n", n.app.c_str(), n.title.c_str());
+        notifyShow(n);
+        lv_label_set_text_fmt(notifyLabel, LV_SYMBOL_ENVELOPE " %d", notifyCount());
+        lv_timer_handler();
+        beepNotification();
+    }
     showTime();
 
     if (powerPollButtons() == ButtonEvent::PowerLong)

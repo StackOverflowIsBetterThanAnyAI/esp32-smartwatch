@@ -8,7 +8,7 @@
 #define LV_DPI_DEF 200
 #define LV_USE_LOG 0
 
-// Fonts (the built-in Montserrat fonts are ASCII only, see README)
+// Built-in fonts are ASCII only. Text from the phone uses the latin fonts in src/fonts.
 #define LV_FONT_MONTSERRAT_14 1
 #define LV_FONT_MONTSERRAT_16 1
 #define LV_FONT_MONTSERRAT_28 1
