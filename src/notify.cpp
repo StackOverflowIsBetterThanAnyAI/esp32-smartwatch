@@ -3,6 +3,7 @@
 #include "pins.h"
 #include "rtc.h"
 #include "text_util.h"
+#include "ui.h"
 #include <Preferences.h>
 #include <lvgl.h>
 
@@ -28,7 +29,6 @@ static Preferences prefs;
 static lv_obj_t* popup = nullptr;
 static lv_timer_t* closeTimer = nullptr;
 static lv_obj_t* listScreen = nullptr;
-static lv_obj_t* returnScreen = nullptr;
 
 // ---------- Storage ----------
 
@@ -187,12 +187,6 @@ static void showPopup(const Note& n)
 
 static void buildList(void* = nullptr);
 
-static void onBack(lv_event_t*)
-{
-    lv_indev_wait_release(lv_indev_active());
-    lv_screen_load(returnScreen);
-}
-
 static void onRowTap(lv_event_t* e)
 {
     int slot = slotOfSeq((uint32_t)(uintptr_t)lv_event_get_user_data(e));
@@ -226,19 +220,6 @@ static void onClearAll(lv_event_t*)
     lv_async_call(buildList, nullptr);
 }
 
-static lv_obj_t* addButton(lv_obj_t* parent, const char* text, lv_event_cb_t cb, void* data)
-{
-    lv_obj_t* btn = lv_button_create(parent);
-    lv_obj_set_height(btn, 52);
-    lv_obj_set_ext_click_area(btn, 6);
-    lv_obj_add_event_cb(btn, cb, LV_EVENT_CLICKED, data);
-    lv_obj_t* l = lv_label_create(btn);
-    lv_label_set_text(l, text);
-    lv_obj_set_style_text_font(l, &lv_font_montserrat_20, 0);
-    lv_obj_center(l);
-    return btn;
-}
-
 static void addRow(const Note& n)
 {
     void* seq = (void*)(uintptr_t)n.seq;
@@ -265,7 +246,7 @@ static void addRow(const Note& n)
     addLabel(text, n.title, &font_latin_16, 0xFFFFFF, true);
     addLabel(text, n.message, &font_latin_14, 0xBDBDBD, true);
 
-    lv_obj_t* del = addButton(row, LV_SYMBOL_CLOSE, onDelete, seq);
+    lv_obj_t* del = uiButton(row, LV_SYMBOL_CLOSE, onDelete, seq);
     lv_obj_set_size(del, 52, 52);
     lv_obj_set_style_bg_color(del, lv_color_hex(0x424242), 0);
 }
@@ -278,8 +259,7 @@ static void buildList(void*)
     int slots[NOTIFY_MAX];
     const int count = sortedSlots(slots);
 
-    lv_obj_t* back = addButton(listScreen, LV_SYMBOL_LEFT " Back", onBack, nullptr);
-    lv_obj_set_width(back, lv_pct(100));
+    uiAddBackButton(listScreen);
 
     if (count == 0)
     {
@@ -294,7 +274,7 @@ static void buildList(void*)
         addRow(notes[slots[i]]);
     }
 
-    lv_obj_t* clear = addButton(listScreen, LV_SYMBOL_TRASH " Clear all", onClearAll, nullptr);
+    lv_obj_t* clear = uiButton(listScreen, LV_SYMBOL_TRASH " Clear all", onClearAll);
     lv_obj_set_width(clear, lv_pct(100));
     lv_obj_set_style_bg_color(clear, lv_color_hex(0xC62828), 0);
 }
@@ -314,16 +294,7 @@ void notifyInit()
         }
     }
 
-    listScreen = lv_obj_create(nullptr);
-    lv_obj_set_style_bg_color(listScreen, lv_color_black(), 0);
-    lv_obj_set_flex_flow(listScreen, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(listScreen, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER,
-                          LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_top(listScreen, 24, 0);
-    lv_obj_set_style_pad_bottom(listScreen, 30, 0);
-    lv_obj_set_style_pad_hor(listScreen, 12, 0);
-    lv_obj_set_style_pad_row(listScreen, 8, 0);
-    lv_obj_set_scroll_dir(listScreen, LV_DIR_VER);
+    listScreen = uiCreatePage();
 }
 
 void notifyAdd(const PhoneNotification& pn)
@@ -379,8 +350,6 @@ int notifyCount()
 
 void notifyOpenList()
 {
-    returnScreen = lv_screen_active();
     buildList();
-    lv_indev_wait_release(lv_indev_active());
-    lv_screen_load(listScreen);
+    uiOpenPage(listScreen);
 }

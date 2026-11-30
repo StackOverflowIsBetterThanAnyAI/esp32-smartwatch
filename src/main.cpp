@@ -4,8 +4,11 @@
 #include "power.h"
 #include "rtc.h"
 #include "touch.h"
+#include "weather.h"
 #include <Arduino.h>
 #include <lvgl.h>
+
+LV_FONT_DECLARE(font_weather_20);
 
 static lv_obj_t* timeLabel;
 static lv_obj_t* secondsLabel;
@@ -13,6 +16,9 @@ static lv_obj_t* dateLabel;
 static lv_obj_t* batteryLabel;
 static lv_obj_t* bluetoothLabel;
 static lv_obj_t* notifyLabel;
+static lv_obj_t* weatherRow;
+static lv_obj_t* weatherIconLabel;
+static lv_obj_t* weatherTempLabel;
 
 static const char* const WEEKDAYS[] = {"Sunday",   "Monday", "Tuesday", "Wednesday",
                                        "Thursday", "Friday", "Saturday"};
@@ -39,8 +45,8 @@ static void buildWatchFace()
     lv_obj_align(notifyLabel, LV_ALIGN_TOP_MID, 0, 40);
     lv_obj_add_flag(notifyLabel, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_ext_click_area(notifyLabel, 24);
-    lv_obj_add_event_cb(notifyLabel, [](lv_event_t*) { notifyOpenList(); }, LV_EVENT_CLICKED,
-                        nullptr);
+    lv_obj_add_event_cb(
+        notifyLabel, [](lv_event_t*) { notifyOpenList(); }, LV_EVENT_CLICKED, nullptr);
 
     timeLabel = lv_label_create(scr);
     lv_obj_set_style_text_font(timeLabel, &lv_font_montserrat_48, 0);
@@ -56,6 +62,39 @@ static void buildWatchFace()
     lv_obj_set_style_text_font(dateLabel, &lv_font_montserrat_16, 0);
     lv_obj_set_style_text_color(dateLabel, lv_color_hex(0x9E9E9E), 0);
     lv_obj_align(dateLabel, LV_ALIGN_CENTER, 0, 64);
+
+    weatherRow = lv_obj_create(scr);
+    lv_obj_remove_style_all(weatherRow);
+    lv_obj_set_size(weatherRow, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(weatherRow, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(weatherRow, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER,
+                          LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_column(weatherRow, 8, 0);
+    lv_obj_align(weatherRow, LV_ALIGN_CENTER, 0, 100);
+    lv_obj_set_ext_click_area(weatherRow, 20);
+    lv_obj_add_event_cb(weatherRow, [](lv_event_t*) { weatherOpen(); }, LV_EVENT_CLICKED, nullptr);
+
+    weatherIconLabel = lv_label_create(weatherRow);
+    lv_obj_set_style_text_font(weatherIconLabel, &font_weather_20, 0);
+
+    weatherTempLabel = lv_label_create(weatherRow);
+    lv_obj_set_style_text_font(weatherTempLabel, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_color(weatherTempLabel, lv_color_hex(0xBDBDBD), 0);
+}
+
+static void showWeather()
+{
+    if (!weatherAvailable())
+    {
+        lv_label_set_text(weatherIconLabel, weatherIcon(4));
+        lv_obj_set_style_text_color(weatherIconLabel, lv_color_hex(0x616161), 0);
+        lv_label_set_text(weatherTempLabel, "--°");
+        return;
+    }
+    const WeatherDay& today = weatherToday();
+    lv_label_set_text(weatherIconLabel, weatherIcon(today.icon));
+    lv_obj_set_style_text_color(weatherIconLabel, lv_color_hex(weatherIconColor(today.icon)), 0);
+    lv_label_set_text_fmt(weatherTempLabel, "%d°", today.temp);
 }
 
 static void showNotifyCount()
@@ -87,8 +126,8 @@ static void showTime()
 
     lv_label_set_text_fmt(timeLabel, "%02d:%02d", t.hour, t.minute);
     lv_label_set_text_fmt(secondsLabel, "%02d", t.second);
-    lv_label_set_text_fmt(dateLabel, "%s, %02d.%02d.%04d", WEEKDAYS[t.weekday % 7], t.day,
-                          t.month, t.year);
+    lv_label_set_text_fmt(dateLabel, "%s, %02d.%02d.%04d", WEEKDAYS[t.weekday % 7], t.day, t.month,
+                          t.year);
 }
 
 void setup()
@@ -103,8 +142,10 @@ void setup()
     rtcInit(__DATE__, __TIME__);
     phoneInit();
     notifyInit();
+    weatherInit();
     buildWatchFace();
     showNotifyCount();
+    showWeather();
 }
 
 void loop()
@@ -130,6 +171,13 @@ void loop()
         showNotifyCount();
         lv_timer_handler();
         beepNotification();
+    }
+    PhoneWeather w;
+    if (phonePollWeather(w))
+    {
+        Serial.printf("Weather for %s: %d days\n", w.city.c_str(), w.count);
+        weatherUpdate(w);
+        showWeather();
     }
     showTime();
 

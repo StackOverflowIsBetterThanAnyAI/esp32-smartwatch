@@ -8,6 +8,7 @@ static ChronosESP32 watch(WATCH_NAME);
 // Chronos callbacks run in the Bluetooth task, so they only hand data over to loop()
 static volatile bool timeReceived = false;
 static volatile bool connectionChanged = false;
+static volatile bool weatherReceived = false;
 static SemaphoreHandle_t notifyMutex;
 static Notification pendingNotification;
 static bool notificationPending = false;
@@ -30,6 +31,10 @@ static void onConfig(Config config, uint32_t a, uint32_t)
     if (config == CF_TIME && a == 1)
     {
         timeReceived = true;
+    }
+    if (config == CF_WEATHER)
+    {
+        weatherReceived = true;
     }
 }
 
@@ -89,6 +94,25 @@ bool phonePollNotification(PhoneNotification& out)
     }
     xSemaphoreGive(notifyMutex);
     return got;
+}
+
+bool phonePollWeather(PhoneWeather& out)
+{
+    if (!weatherReceived)
+    {
+        return false;
+    }
+    weatherReceived = false;
+
+    out.city = watch.getWeatherCity();
+    out.updated = watch.getWeatherTime();
+    out.count = min(watch.getWeatherCount(), 7);
+    for (int i = 0; i < out.count; i++)
+    {
+        Weather& w = watch.getWeatherAt(i);
+        out.days[i] = {(uint8_t)w.day, (uint8_t)w.icon, w.temp, w.high, w.low};
+    }
+    return true;
 }
 
 bool phoneConnected()
