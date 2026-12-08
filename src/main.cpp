@@ -5,6 +5,7 @@
 #include "power.h"
 #include "rtc.h"
 #include "touch.h"
+#include "ui.h"
 #include "weather.h"
 #include <Arduino.h>
 #include <lvgl.h>
@@ -16,6 +17,7 @@ static lv_obj_t* secondsLabel;
 static lv_obj_t* dateLabel;
 static lv_obj_t* batteryLabel;
 static lv_obj_t* bluetoothLabel;
+static lv_obj_t* bluetoothOffLabel;
 static lv_obj_t* notifyLabel;
 static lv_obj_t* weatherRow;
 static lv_obj_t* weatherIconLabel;
@@ -41,12 +43,20 @@ static void buildWatchFace()
     lv_obj_set_style_text_font(bluetoothLabel, &lv_font_montserrat_20, 0);
     lv_obj_align(bluetoothLabel, LV_ALIGN_TOP_LEFT, 38, 14);
 
+    bluetoothOffLabel = lv_label_create(scr);
+    lv_label_set_text(bluetoothOffLabel, LV_SYMBOL_CLOSE);
+    lv_obj_set_style_text_font(bluetoothOffLabel, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_color(bluetoothOffLabel, lv_color_hex(0xEF5350), 0);
+    lv_obj_align_to(bluetoothOffLabel, bluetoothLabel, LV_ALIGN_OUT_RIGHT_BOTTOM, 1, 3);
+
     notifyLabel = lv_label_create(scr);
     lv_obj_set_style_text_font(notifyLabel, &lv_font_montserrat_28, 0);
     lv_obj_set_style_text_color(notifyLabel, lv_color_hex(0xBDBDBD), 0);
-    lv_obj_align(notifyLabel, LV_ALIGN_TOP_MID, 0, 40);
+    lv_obj_align(notifyLabel, LV_ALIGN_TOP_MID, 0, 34);
     lv_obj_add_flag(notifyLabel, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_set_ext_click_area(notifyLabel, 24);
+    lv_obj_set_style_pad_all(notifyLabel, 6, 0);
+    lv_obj_set_ext_click_area(notifyLabel, 18);
+    uiPressFeedback(notifyLabel);
     lv_obj_add_event_cb(
         notifyLabel, [](lv_event_t*) { notifyOpenList(); }, LV_EVENT_CLICKED, nullptr);
 
@@ -72,8 +82,10 @@ static void buildWatchFace()
     lv_obj_set_flex_align(weatherRow, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER,
                           LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_column(weatherRow, 8, 0);
+    lv_obj_set_style_pad_all(weatherRow, 6, 0);
     lv_obj_align(weatherRow, LV_ALIGN_CENTER, -44, 100);
-    lv_obj_set_ext_click_area(weatherRow, 20);
+    lv_obj_set_ext_click_area(weatherRow, 14);
+    uiPressFeedback(weatherRow);
     lv_obj_add_event_cb(weatherRow, [](lv_event_t*) { weatherOpen(); }, LV_EVENT_CLICKED, nullptr);
 
     weatherIconLabel = lv_label_create(weatherRow);
@@ -88,13 +100,35 @@ static void buildWatchFace()
     lv_obj_set_style_text_font(musicLabel, &lv_font_montserrat_28, 0);
     lv_obj_align(musicLabel, LV_ALIGN_CENTER, 60, 100);
     lv_obj_add_flag(musicLabel, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_set_ext_click_area(musicLabel, 22);
+    lv_obj_set_style_pad_all(musicLabel, 6, 0);
+    lv_obj_set_ext_click_area(musicLabel, 16);
+    uiPressFeedback(musicLabel);
     lv_obj_add_event_cb(musicLabel, [](lv_event_t*) { musicOpen(); }, LV_EVENT_CLICKED, nullptr);
 }
 
 static void showMusicState()
 {
-    lv_obj_set_style_text_color(musicLabel, lv_color_hex(musicPlaying() ? 0x2196F3 : 0x757575), 0);
+    const bool playing = musicPlaying();
+    const char* text = playing ? LV_SYMBOL_AUDIO " " LV_SYMBOL_PLAY : LV_SYMBOL_AUDIO;
+    if (strcmp(text, lv_label_get_text(musicLabel)) != 0)
+    {
+        lv_label_set_text(musicLabel, text);
+    }
+    lv_obj_set_style_text_color(musicLabel, lv_color_hex(playing ? 0x2196F3 : 0x9E9E9E), 0);
+}
+
+static void showBluetoothState()
+{
+    const bool connected = phoneConnected();
+    lv_obj_set_style_text_color(bluetoothLabel, lv_color_hex(connected ? 0x2196F3 : 0x9E9E9E), 0);
+    if (connected)
+    {
+        lv_obj_add_flag(bluetoothOffLabel, LV_OBJ_FLAG_HIDDEN);
+    }
+    else
+    {
+        lv_obj_remove_flag(bluetoothOffLabel, LV_OBJ_FLAG_HIDDEN);
+    }
 }
 
 static void showWeather()
@@ -102,7 +136,7 @@ static void showWeather()
     if (!weatherAvailable())
     {
         lv_label_set_text(weatherIconLabel, weatherIcon(4));
-        lv_obj_set_style_text_color(weatherIconLabel, lv_color_hex(0x616161), 0);
+        lv_obj_set_style_text_color(weatherIconLabel, lv_color_hex(0x9E9E9E), 0);
         lv_label_set_text(weatherTempLabel, "--°");
         return;
     }
@@ -169,6 +203,7 @@ void setup()
     showNotifyCount();
     showWeather();
     showMusicState();
+    showBluetoothState();
 }
 
 void loop()
@@ -180,8 +215,7 @@ void loop()
         batteryUpdate();
         lv_label_set_text_fmt(batteryLabel, "%d %%", batteryPercent());
         phoneSetBattery(batteryPercent());
-        lv_obj_set_style_text_color(bluetoothLabel,
-                                    lv_color_hex(phoneConnected() ? 0x2196F3 : 0x424242), 0);
+        showBluetoothState();
         showNotifyCount();
         musicRefresh();
         showMusicState();

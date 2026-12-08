@@ -7,10 +7,12 @@
 #include <Preferences.h>
 #include <lvgl.h>
 
-LV_FONT_DECLARE(font_latin_14);
 LV_FONT_DECLARE(font_latin_16);
+LV_FONT_DECLARE(font_latin_18);
 
 static constexpr uint32_t POPUP_TIMEOUT_MS = 10000;
+static constexpr uint32_t UNDO_MS = 4000;
+static constexpr uint32_t APP_COLOR = 0x64B5F6;
 static constexpr char SEP = '\x1F'; // never part of sanitized text
 
 struct Note
@@ -24,6 +26,7 @@ struct Note
 
 static Note notes[NOTIFY_MAX];
 static uint32_t nextSeq = 1;
+static Note deleted;
 static Preferences prefs;
 
 static lv_obj_t* popup = nullptr;
@@ -138,6 +141,14 @@ static void onPopupTap(lv_event_t*)
     closePopup();
 }
 
+static void onPopupTouch(lv_event_t*)
+{
+    if (closeTimer)
+    {
+        lv_timer_reset(closeTimer);
+    }
+}
+
 static lv_obj_t* addLabel(lv_obj_t* parent, const String& text, const lv_font_t* font,
                           uint32_t color, bool oneLine = false)
 {
@@ -172,12 +183,13 @@ static void showPopup(const Note& n)
     lv_obj_set_style_pad_all(popup, 16, 0);
     lv_obj_set_flex_flow(popup, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(popup, 6, 0);
-    lv_obj_remove_flag(popup, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scroll_dir(popup, LV_DIR_VER);
     lv_obj_add_event_cb(popup, onPopupTap, LV_EVENT_CLICKED, nullptr);
+    lv_obj_add_event_cb(popup, onPopupTouch, LV_EVENT_PRESSING, nullptr);
 
-    addLabel(popup, n.app + "  " + n.time, &font_latin_14, 0x2196F3);
-    addLabel(popup, n.title, &font_latin_16, 0xFFFFFF);
-    addLabel(popup, n.message, &font_latin_14, 0xBDBDBD);
+    addLabel(popup, n.app + "  " + n.time, &font_latin_16, APP_COLOR);
+    addLabel(popup, n.title, &font_latin_18, 0xFFFFFF);
+    addLabel(popup, n.message, &font_latin_16, 0xBDBDBD);
 
     closeTimer = lv_timer_create(onTimeout, POPUP_TIMEOUT_MS, nullptr);
     lv_timer_set_repeat_count(closeTimer, 1);
@@ -196,18 +208,45 @@ static void onRowTap(lv_event_t* e)
     }
 }
 
+static void rebuildListIfOpen()
+{
+    if (lv_screen_active() == listScreen)
+    {
+        lv_async_call(buildList, nullptr);
+    }
+}
+
+static void onUndo(lv_event_t*)
+{
+    if (deleted.seq == 0 || slotOfSeq(deleted.seq) >= 0)
+    {
+        return;
+    }
+    const int slot = slotOfSeq(0);
+    if (slot < 0)
+    {
+        return;
+    }
+    notes[slot] = deleted;
+    deleted = Note();
+    saveSlot(slot);
+    rebuildListIfOpen();
+}
+
 static void onDelete(lv_event_t* e)
 {
     int slot = slotOfSeq((uint32_t)(uintptr_t)lv_event_get_user_data(e));
     if (slot >= 0)
     {
+        deleted = notes[slot];
         notes[slot] = Note();
         saveSlot(slot);
+        uiToast("Deleted", UNDO_MS, "Undo", onUndo);
     }
-    lv_async_call(buildList, nullptr); // rebuilding deletes the button of this event
+    rebuildListIfOpen();
 }
 
-static void onClearAll(lv_event_t*)
+static void onClearAllConfirmed(lv_event_t*)
 {
     for (int i = 0; i < NOTIFY_MAX; i++)
     {
@@ -217,7 +256,14 @@ static void onClearAll(lv_event_t*)
             saveSlot(i);
         }
     }
-    lv_async_call(buildList, nullptr);
+    deleted = Note();
+    rebuildListIfOpen();
+}
+
+static void onClearAll(lv_event_t*)
+{
+    const String text = "Delete all " + String(notifyCount()) + " notifications?";
+    uiConfirm(text.c_str(), "Delete", onClearAllConfirmed);
 }
 
 static void addRow(const Note& n)
@@ -227,8 +273,9 @@ static void addRow(const Note& n)
     lv_obj_t* row = lv_obj_create(listScreen);
     lv_obj_set_size(row, lv_pct(100), LV_SIZE_CONTENT);
     lv_obj_set_style_bg_color(row, lv_color_hex(0x1E1E1E), 0);
-    lv_obj_set_style_border_width(row, 0, 0);
-    lv_obj_set_style_radius(row, 12, 0);
+    lv_obj_set_style_border_color(row, lv_color_hex(0x616161), 0);
+    lv_obj_set_style_border_width(row, 1, 0);
+    uiPressFeedback(row);
     lv_obj_set_style_pad_all(row, 8, 0);
     lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
@@ -242,13 +289,13 @@ static void addRow(const Note& n)
     lv_obj_set_flex_grow(text, 1);
     lv_obj_set_flex_flow(text, LV_FLEX_FLOW_COLUMN);
     lv_obj_remove_flag(text, LV_OBJ_FLAG_CLICKABLE);
-    addLabel(text, n.app + "  " + n.time, &font_latin_14, 0x2196F3, true);
-    addLabel(text, n.title, &font_latin_16, 0xFFFFFF, true);
-    addLabel(text, n.message, &font_latin_14, 0xBDBDBD, true);
+    addLabel(text, n.app + "  " + n.time, &font_latin_16, APP_COLOR, true);
+    addLabel(text, n.title, &font_latin_18, 0xFFFFFF, true);
+    addLabel(text, n.message, &font_latin_16, 0xBDBDBD, true);
 
     lv_obj_t* del = uiButton(row, LV_SYMBOL_CLOSE, onDelete, seq);
     lv_obj_set_size(del, 52, 52);
-    lv_obj_set_style_bg_color(del, lv_color_hex(0x424242), 0);
+    lv_obj_set_style_bg_color(del, lv_color_hex(0x757575), 0);
 }
 
 static void buildList(void*)
@@ -324,7 +371,7 @@ void notifyAdd(const PhoneNotification& pn)
     n.time = buf;
     n.app = toDisplayText(pn.app, 24);
     n.title = toDisplayText(pn.title, 40);
-    n.message = toDisplayText(pn.message, 180);
+    n.message = toDisplayText(pn.message, 400);
     saveSlot(slot);
     prefs.putUInt("seq", nextSeq);
 

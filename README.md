@@ -16,6 +16,7 @@ A DIY smartwatch built on the **Waveshare ESP32-S3-Touch-LCD-1.69**, connected t
 | 7   | Weather             | Temperature and forecast                               | ✅ done                             |
 | 7b  | No stale data       | After a power loss, show "--:--" until the phone syncs | ✅ done                             |
 | 8   | Music remote        | Play/pause/next/previous/volume                        | ✅ done                             |
+| 8b  | Accessibility       | WCAG 2.2 contrast, tap feedback, confirm and undo      | ✅ done                             |
 | 9   | Display automation  | Raise wrist = on, off after 8 s                        |                                     |
 | 10  | Step counter        | Steps today, stats for 7/30 days                       |                                     |
 | 11  | Date and events     | Calendar week, event reminders                         |                                     |
@@ -35,7 +36,7 @@ The `later/` folder holds an already written draft for all steps. It is **not** 
 
 1. Install **Chronos** from the Play Store, allow Bluetooth and location access.
 2. In the app, add a watch and pick **"ESP32 Watch"**.
-3. The **Bluetooth symbol** at the top left of the watch turns blue and the time is synced.
+3. The **Bluetooth symbol** at the top left of the watch turns blue, the red **✕** next to it disappears and the time is synced.
 
 If the app does not reconnect after a restart, allow Chronos to run in the background (Android battery settings).
 
@@ -45,13 +46,13 @@ The built-in LVGL fonts are ASCII only. Text from the phone uses two extra fonts
 
 | Field         | Value                                                                   |
 | ------------- | ----------------------------------------------------------------------- |
-| Name          | `font_latin_14` (second run: `font_latin_16`)                           |
-| Size          | `14` (second run: `16`)                                                 |
+| Name          | `font_latin_16` (second run: `font_latin_18`)                           |
+| Size          | `16` (second run: `18`)                                                 |
 | Bpp           | `4 bit-per-pixel`                                                       |
 | TTF/WOFF font | `.pio/libdeps/watch/lvgl/scripts/built_in_font/Montserrat-Medium.ttf`   |
 | Range         | `0x20-0x7E,0xA0-0x17F,0x2013-0x2014,0x2018-0x201E,0x2022,0x2026,0x20AC` |
 
-Leave everything else as it is, click **Convert** and save the files as `src/fonts/font_latin_14.c` and `src/fonts/font_latin_16.c`.
+Leave everything else as it is, click **Convert** and save the files as `src/fonts/font_latin_16.c` and `src/fonts/font_latin_18.c`.
 
 The converter targets LVGL 9.3+. With our LVGL 9.2, delete the line `.static_bitmap = 0,` near the end of each file.
 
@@ -77,9 +78,9 @@ Emojis are not in the font. Common ones become text (😂 → `xD`, 👍 → `(y
 
 On the phone, give Chronos **notification access** (Settings > Apps > Special app access > Notification access) and pick in Chronos which apps are forwarded.
 
-A new notification shows as a popup and the watch beeps twice. Tap the popup to close it, otherwise it closes after 10 s. The envelope at the top of the watch face shows how many are stored. The last 20 are kept in flash and survive a restart.
+A new notification shows as a popup and the watch beeps twice. Long messages scroll. Tap the popup to close it, otherwise it closes 10 s after the last touch. The envelope at the top of the watch face shows how many are stored. The last 20 are kept in flash and survive a restart.
 
-Tap the **envelope** to open the list (newest first). Tap an entry to read it, **✕** deletes one, **Clear all** deletes all, **Back** returns to the watch face.
+Tap the **envelope** to open the list (newest first). Tap an entry to read it, **✕** deletes one (**Undo** for 4 s), **Clear all** asks first and then deletes all, **Back** returns to the watch face.
 
 ## Weather
 
@@ -93,11 +94,23 @@ If the clock chip loses power (without a battery: every time USB is unplugged), 
 
 Works with YouTube Music, Spotify and any other player: Chronos uses the media controls Android also shows on the lock screen. If nothing arrives, look for a music setting in Chronos.
 
-- The **♪** at the bottom right of the watch face opens the music page. It is blue while music plays, grey otherwise.
-- Start a song on the phone: title (scrolls if long) and artist appear, the serial monitor shows `Music: ...`.
+- The **♪** at the bottom right of the watch face opens the music page. While music plays it turns blue and shows **♪ ▶**, otherwise a grey **♪**.
+- Start a song on the phone: title (up to two lines, then "...") and artist appear, the serial monitor shows `Music: ...`.
 - **⏮ ⏯ ⏭** control the player, the middle button shows play or pause matching the phone.
-- **Vol - / Vol +** change the phone volume.
+- **Vol - / Vol +** change the phone volume, a short "Volume +/-" confirms the tap.
 - With the phone disconnected the page says "Phone not connected" and the buttons are greyed out.
+
+## Accessibility (WCAG 2.2)
+
+Checked against WCAG 2.2 AA where it applies to a watch without screen reader:
+
+- **Contrast:** text at least 4.5:1, icons and button edges at least 3:1 (buttons use a darker blue for that).
+- **Not color only:** Bluetooth off shows a red ✕, music playing shows ▶.
+- **Targets:** every tap area is at least about 7.5 mm (WCAG asks for 6.4 mm).
+- **Feedback:** buttons, envelope, weather line, ♪ and list entries turn grey while pressed.
+- **No accidental loss:** deleting one notification can be undone, deleting all asks first.
+- **Nothing moves by itself:** long text is cut with "..." instead of scrolling.
+- **Smallest text** is 16 px.
 
 Once everything looks right, we continue with step 9 (display automation).
 

@@ -127,7 +127,7 @@ void lcdInit()
     lv_display_set_buffers(disp, buf, nullptr, bufBytes, LV_DISPLAY_RENDER_MODE_PARTIAL);
 
     lv_theme_t* th =
-        lv_theme_default_init(disp, lv_palette_main(LV_PALETTE_BLUE),
+        lv_theme_default_init(disp, lv_palette_darken(LV_PALETTE_BLUE, 3),
                               lv_palette_main(LV_PALETTE_TEAL), true, &lv_font_montserrat_16);
     lv_display_set_theme(disp, th);
 

@@ -2,8 +2,8 @@
 #include "text_util.h"
 #include "ui.h"
 
-LV_FONT_DECLARE(font_latin_14);
 LV_FONT_DECLARE(font_latin_16);
+LV_FONT_DECLARE(font_latin_18);
 
 static PhoneMusic current;
 static bool known = false;
@@ -16,7 +16,16 @@ static int buttonCount = 0;
 
 static void onControl(lv_event_t* e)
 {
-    phoneMusicControl((MusicCommand)(intptr_t)lv_event_get_user_data(e));
+    const MusicCommand cmd = (MusicCommand)(intptr_t)lv_event_get_user_data(e);
+    phoneMusicControl(cmd);
+    if (cmd == MusicCommand::VolumeUp)
+    {
+        uiToast(LV_SYMBOL_VOLUME_MAX "  Volume +", 1200);
+    }
+    else if (cmd == MusicCommand::VolumeDown)
+    {
+        uiToast(LV_SYMBOL_VOLUME_MID "  Volume -", 1200);
+    }
 }
 
 static lv_obj_t* addRow()
@@ -41,11 +50,11 @@ static lv_obj_t* addControl(lv_obj_t* row, const char* symbol, MusicCommand cmd,
     return label;
 }
 
-static lv_obj_t* addInfoLabel(const lv_font_t* font, uint32_t color, lv_label_long_mode_t mode)
+static lv_obj_t* addInfoLabel(const lv_font_t* font, uint32_t color, int lines)
 {
     lv_obj_t* l = lv_label_create(page);
-    lv_obj_set_width(l, lv_pct(100));
-    lv_label_set_long_mode(l, mode);
+    lv_obj_set_size(l, lv_pct(100), lv_font_get_line_height(font) * lines);
+    lv_label_set_long_mode(l, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_text_font(l, font, 0);
     lv_obj_set_style_text_color(l, lv_color_hex(color), 0);
@@ -55,14 +64,15 @@ static lv_obj_t* addInfoLabel(const lv_font_t* font, uint32_t color, lv_label_lo
 void musicInit()
 {
     page = uiCreatePage();
-    lv_obj_set_style_pad_top(page, 20, 0);
-    lv_obj_set_style_pad_bottom(page, 12, 0);
+    lv_obj_set_style_pad_top(page, 14, 0);
+    lv_obj_set_style_pad_bottom(page, 6, 0);
+    lv_obj_set_style_pad_row(page, 4, 0);
     lv_obj_remove_flag(page, LV_OBJ_FLAG_SCROLLABLE);
 
     uiAddBackButton(page);
 
-    titleLabel = addInfoLabel(&font_latin_16, 0xFFFFFF, LV_LABEL_LONG_SCROLL_CIRCULAR);
-    artistLabel = addInfoLabel(&font_latin_14, 0x9E9E9E, LV_LABEL_LONG_DOT);
+    titleLabel = addInfoLabel(&font_latin_18, 0xFFFFFF, 2);
+    artistLabel = addInfoLabel(&font_latin_16, 0x9E9E9E, 1);
 
     lv_obj_t* controls = addRow();
     addControl(controls, LV_SYMBOL_PREV, MusicCommand::Previous, 64, 64, &lv_font_montserrat_28);

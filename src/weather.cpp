@@ -84,7 +84,7 @@ static void buildPage()
 
     lv_label_set_text_fmt(addText(page, "", &lv_font_montserrat_20, 0xBDBDBD), "H %d°   L %d°",
                           today.high, today.low);
-    lv_label_set_text_fmt(addText(page, "", &lv_font_montserrat_14, 0x757575), "Updated %s",
+    lv_label_set_text_fmt(addText(page, "", &lv_font_montserrat_16, 0x9E9E9E), "Updated %s",
                           current.updated.c_str());
 
     for (int i = 1; i < current.count; i++)
