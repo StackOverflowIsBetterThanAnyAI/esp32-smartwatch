@@ -18,7 +18,7 @@ A DIY smartwatch built on the **Waveshare ESP32-S3-Touch-LCD-1.69**, connected t
 | 8   | Music remote        | Play/pause/next/previous/volume                        | ✅ done                             |
 | 8b  | Accessibility       | WCAG 2.2 contrast, tap feedback, confirm and undo      | ✅ done                             |
 | 9a  | Screen timeout      | Off after 8 s, PWR / tap / notification = on           | ✅ done                             |
-| 9b  | Raise to wake       | Raise wrist = on                                       |                                     |
+| 9b  | Raise to wake       | Raise wrist = on                                       | ⏸ after battery arrives             |
 | 10  | Step counter        | Steps today, stats for 7/30 days                       |                                     |
 | 11  | Date and events     | Calendar week, event reminders                         |                                     |
 | 12  | Mini games          | Tilt ball, tic-tac-toe, flashlight                     |                                     |
@@ -121,12 +121,16 @@ Checked against WCAG 2.2 AA where it applies to a watch without screen reader:
 - **Nothing moves by itself:** long text is cut with "..." instead of scrolling.
 - **Smallest text** is 16 px.
 
-Next: step 9b (raise to wake).
+Next: step 10 (step counter).
 
 ### Still open from step 3 (needs a battery)
 
 - Voltage between about 3.4 and 4.2 V, the percentage fits.
 - Holding **PWR for 2 s** without USB powers the watch off, a short press switches it back on.
+
+### Waiting for the battery: step 9b (raise to wake)
+
+Already written and kept in a git stash: `git stash apply` brings it back (motion sensor driver, raise detection, thresholds in `config.h`).
 
 ## Known limitations (later steps)
 
