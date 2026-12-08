@@ -62,7 +62,10 @@ static void buildPage()
 
     if (current.count == 0)
     {
-        addText(page, "No weather yet.\nIt arrives with the next\nweather update in Chronos.",
+        addText(page,
+                phoneConnected()
+                    ? "No weather yet.\nIt arrives with the next\nweather update in Chronos."
+                    : "Phone not connected",
                 &lv_font_montserrat_16, 0x9E9E9E);
         return;
     }
