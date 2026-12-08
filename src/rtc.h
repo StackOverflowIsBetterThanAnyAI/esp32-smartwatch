@@ -12,9 +12,9 @@ struct RtcTime
     uint8_t second;
 };
 
-// Sets the clock from the build time if it lost power. Pass __DATE__ and __TIME__.
 // Call after touchInit(), which starts the I2C bus.
-void rtcInit(const char* buildDate, const char* buildTime);
+void rtcInit();
 
+// Returns false while the time is unknown: (rtcWrite() makes it valid again).
 bool rtcRead(RtcTime& t);
 void rtcWrite(const RtcTime& t);

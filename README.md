@@ -14,7 +14,7 @@ A DIY smartwatch built on the **Waveshare ESP32-S3-Touch-LCD-1.69**, connected t
 | 6   | Notifications       | WhatsApp & co. on the watch                            | ✅ done                             |
 | 6b  | Notification list   | Last 20 in flash, open, delete one or all              | ✅ done                             |
 | 7   | Weather             | Temperature and forecast                               | ✅ done                             |
-| 7b  | No stale data       | After a power loss, show "--:--" until the phone syncs |                                     |
+| 7b  | No stale data       | After a power loss, show "--:--" until the phone syncs | ✅ done                             |
 | 8   | Music remote        | Play/pause/next/previous/volume                        |                                     |
 | 9   | Display automation  | Raise wrist = on, off after 8 s                        |                                     |
 | 10  | Step counter        | Steps today, stats for 7/30 days                       |                                     |
@@ -81,22 +81,22 @@ A new notification shows as a popup and the watch beeps twice. Tap the popup to 
 
 Tap the **envelope** to open the list (newest first). Tap an entry to read it, **✕** deletes one, **Clear all** deletes all, **Back** returns to the watch face.
 
-## Step 7: test the weather
+## Weather
 
-On the phone: turn on weather in Chronos, switch on **weather updates** and allow location access. Chronos only sends weather when it fetches new weather itself (update interval or manual refresh in the app), not when the watch connects.
+In Chronos, turn on weather, switch on **weather updates** and allow location access. Chronos only sends weather when it fetches new weather itself (update interval or manual refresh in the app), not when the watch connects. Until then the watch face shows a grey cloud with `--°`. Tap the weather line for the weather page.
 
-- Below the date there is a weather line, a grey cloud with `--°` until data arrives. After the next weather update it shows **icon and temperature** and the serial monitor shows `Weather for ...`.
-- Tap it: the weather page shows the city, icon, current temperature, high/low, the update time and the next days.
-- **Back** returns to the watch face.
-- The icon and its color match the weather (yellow sun, white snowflake, blue rain, grey cloud, ...).
+## Step 7b: test "no stale data"
 
-| Problem                                 | Fix                                                                   |
-| --------------------------------------- | --------------------------------------------------------------------- |
-| No weather line, nothing in serial      | Turn weather on in Chronos, or reconnect the app to trigger an update |
-| Build error `font_weather_20` undefined | The weather fonts are missing, see "Weather icons"                    |
-| Icon shows as a box                     | Report back which weather it is                                       |
+If the clock chip loses power (without a battery: every time USB is unplugged), the watch does not know the time any more and says so instead of showing a wrong time.
 
-Once everything looks right, we continue with step 7b (no stale data).
+1. Turn off Bluetooth on the phone, unplug USB and plug it back in.
+    - The watch face shows `--:--` and **"Connect phone"**, the serial monitor `RTC lost power, waiting for the phone ...`.
+2. Turn Bluetooth back on. As soon as the app connects, the correct time and date appear.
+3. Upload again (USB stays plugged in, so the clock keeps running): the time stays valid, no `--:--`.
+
+Notifications that arrive while the time is unknown are stored without a date/time.
+
+Once everything looks right, we continue with step 8 (music remote).
 
 ### Still open from step 3 (needs a battery)
 

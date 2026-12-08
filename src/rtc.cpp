@@ -48,7 +48,7 @@ static bool readRaw(uint8_t* b)
 bool rtcRead(RtcTime& t)
 {
     uint8_t b[7];
-    if (!readRaw(b))
+    if (!readRaw(b) || (b[0] & OS_FLAG))
     {
         return false;
     }
@@ -76,31 +76,15 @@ void rtcWrite(const RtcTime& t)
     Wire.endTransmission();
 }
 
-static RtcTime parseBuildTime(const char* date, const char* time)
-{
-    // date: "Nov 27 2026", time: "16:23:35"
-    static const char months[] = "JanFebMarAprMayJunJulAugSepOctNovDec";
-    RtcTime t = {};
-    t.month = (strstr(months, String(date).substring(0, 3).c_str()) - months) / 3 + 1;
-    t.day = atoi(date + 4);
-    t.year = atoi(date + 7);
-    t.hour = atoi(time);
-    t.minute = atoi(time + 3);
-    t.second = atoi(time + 6);
-    return t;
-}
-
-void rtcInit(const char* buildDate, const char* buildTime)
+void rtcInit()
 {
     uint8_t b[7];
     if (!readRaw(b))
     {
         Serial.println("RTC NOT found on I2C");
-        return;
     }
-    if (b[0] & OS_FLAG)
+    else if (b[0] & OS_FLAG)
     {
-        Serial.println("RTC lost power, setting build time");
-        rtcWrite(parseBuildTime(buildDate, buildTime));
+        Serial.println("RTC lost power, waiting for the phone to send the time");
     }
 }

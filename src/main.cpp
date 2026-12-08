@@ -115,7 +115,13 @@ static void showTime()
     RtcTime t;
     if (!rtcRead(t))
     {
-        lv_label_set_text(timeLabel, "--:--");
+        if (lastSecond != -2)
+        {
+            lastSecond = -2;
+            lv_label_set_text(timeLabel, "--:--");
+            lv_label_set_text(secondsLabel, "");
+            lv_label_set_text(dateLabel, "Connect phone");
+        }
         return;
     }
     if (t.second == lastSecond)
@@ -139,7 +145,7 @@ void setup()
 
     lcdInit();
     touchInit();
-    rtcInit(__DATE__, __TIME__);
+    rtcInit();
     phoneInit();
     notifyInit();
     weatherInit();
