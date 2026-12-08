@@ -15,7 +15,7 @@ A DIY smartwatch built on the **Waveshare ESP32-S3-Touch-LCD-1.69**, connected t
 | 6b  | Notification list   | Last 20 in flash, open, delete one or all              | ✅ done                             |
 | 7   | Weather             | Temperature and forecast                               | ✅ done                             |
 | 7b  | No stale data       | After a power loss, show "--:--" until the phone syncs | ✅ done                             |
-| 8   | Music remote        | Play/pause/next/previous/volume                        |                                     |
+| 8   | Music remote        | Play/pause/next/previous/volume                        | ✅ done                             |
 | 9   | Display automation  | Raise wrist = on, off after 8 s                        |                                     |
 | 10  | Step counter        | Steps today, stats for 7/30 days                       |                                     |
 | 11  | Date and events     | Calendar week, event reminders                         |                                     |
@@ -85,18 +85,21 @@ Tap the **envelope** to open the list (newest first). Tap an entry to read it, *
 
 In Chronos, turn on weather, switch on **weather updates** and allow location access. Chronos only sends weather when it fetches new weather itself (update interval or manual refresh in the app), not when the watch connects. Until then the watch face shows a grey cloud with `--°`. Tap the weather line for the weather page.
 
-## Step 7b: test "no stale data"
+## Time after a power loss
 
-If the clock chip loses power (without a battery: every time USB is unplugged), the watch does not know the time any more and says so instead of showing a wrong time.
+If the clock chip loses power (without a battery: every time USB is unplugged), the watch shows `--:--` and **"Connect phone"** until the app sends the time. Notifications that arrive in that time are stored without date/time.
 
-1. Turn off Bluetooth on the phone, unplug USB and plug it back in.
-    - The watch face shows `--:--` and **"Connect phone"**, the serial monitor `RTC lost power, waiting for the phone ...`.
-2. Turn Bluetooth back on. As soon as the app connects, the correct time and date appear.
-3. Upload again (USB stays plugged in, so the clock keeps running): the time stays valid, no `--:--`.
+## Step 8: test the music remote
 
-Notifications that arrive while the time is unknown are stored without a date/time.
+Works with YouTube Music, Spotify and any other player: Chronos uses the media controls Android also shows on the lock screen. If nothing arrives, look for a music setting in Chronos.
 
-Once everything looks right, we continue with step 8 (music remote).
+- The **♪** at the bottom right of the watch face opens the music page. It is blue while music plays, grey otherwise.
+- Start a song on the phone: title (scrolls if long) and artist appear, the serial monitor shows `Music: ...`.
+- **⏮ ⏯ ⏭** control the player, the middle button shows play or pause matching the phone.
+- **Vol - / Vol +** change the phone volume.
+- With the phone disconnected the page says "Phone not connected" and the buttons are greyed out.
+
+Once everything looks right, we continue with step 9 (display automation).
 
 ### Still open from step 3 (needs a battery)
 

@@ -1,4 +1,5 @@
 #include "lcd.h"
+#include "music.h"
 #include "notify.h"
 #include "phone.h"
 #include "power.h"
@@ -19,6 +20,7 @@ static lv_obj_t* notifyLabel;
 static lv_obj_t* weatherRow;
 static lv_obj_t* weatherIconLabel;
 static lv_obj_t* weatherTempLabel;
+static lv_obj_t* musicLabel;
 
 static const char* const WEEKDAYS[] = {"Sunday",   "Monday", "Tuesday", "Wednesday",
                                        "Thursday", "Friday", "Saturday"};
@@ -70,7 +72,7 @@ static void buildWatchFace()
     lv_obj_set_flex_align(weatherRow, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER,
                           LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_column(weatherRow, 8, 0);
-    lv_obj_align(weatherRow, LV_ALIGN_CENTER, 0, 100);
+    lv_obj_align(weatherRow, LV_ALIGN_CENTER, -44, 100);
     lv_obj_set_ext_click_area(weatherRow, 20);
     lv_obj_add_event_cb(weatherRow, [](lv_event_t*) { weatherOpen(); }, LV_EVENT_CLICKED, nullptr);
 
@@ -80,6 +82,19 @@ static void buildWatchFace()
     weatherTempLabel = lv_label_create(weatherRow);
     lv_obj_set_style_text_font(weatherTempLabel, &lv_font_montserrat_20, 0);
     lv_obj_set_style_text_color(weatherTempLabel, lv_color_hex(0xBDBDBD), 0);
+
+    musicLabel = lv_label_create(scr);
+    lv_label_set_text(musicLabel, LV_SYMBOL_AUDIO);
+    lv_obj_set_style_text_font(musicLabel, &lv_font_montserrat_28, 0);
+    lv_obj_align(musicLabel, LV_ALIGN_CENTER, 60, 100);
+    lv_obj_add_flag(musicLabel, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_ext_click_area(musicLabel, 22);
+    lv_obj_add_event_cb(musicLabel, [](lv_event_t*) { musicOpen(); }, LV_EVENT_CLICKED, nullptr);
+}
+
+static void showMusicState()
+{
+    lv_obj_set_style_text_color(musicLabel, lv_color_hex(musicPlaying() ? 0x2196F3 : 0x757575), 0);
 }
 
 static void showWeather()
@@ -149,9 +164,11 @@ void setup()
     phoneInit();
     notifyInit();
     weatherInit();
+    musicInit();
     buildWatchFace();
     showNotifyCount();
     showWeather();
+    showMusicState();
 }
 
 void loop()
@@ -166,6 +183,8 @@ void loop()
         lv_obj_set_style_text_color(bluetoothLabel,
                                     lv_color_hex(phoneConnected() ? 0x2196F3 : 0x424242), 0);
         showNotifyCount();
+        musicRefresh();
+        showMusicState();
     }
 
     phoneLoop();
@@ -184,6 +203,14 @@ void loop()
         Serial.printf("Weather for %s: %d days\n", w.city.c_str(), w.count);
         weatherUpdate(w);
         showWeather();
+    }
+    PhoneMusic m;
+    if (phonePollMusic(m))
+    {
+        Serial.printf("Music: %s - %s (%s)\n", m.artist.c_str(), m.title.c_str(),
+                      m.playing ? "playing" : "paused");
+        musicUpdate(m);
+        showMusicState();
     }
     showTime();
 

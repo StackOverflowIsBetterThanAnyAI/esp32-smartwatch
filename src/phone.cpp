@@ -9,6 +9,7 @@ static ChronosESP32 watch(WATCH_NAME);
 static volatile bool timeReceived = false;
 static volatile bool connectionChanged = false;
 static volatile bool weatherReceived = false;
+static volatile bool musicReceived = false;
 static SemaphoreHandle_t notifyMutex;
 static Notification pendingNotification;
 static bool notificationPending = false;
@@ -35,6 +36,10 @@ static void onConfig(Config config, uint32_t a, uint32_t)
     if (config == CF_WEATHER)
     {
         weatherReceived = true;
+    }
+    if (config == CF_MUSIC)
+    {
+        musicReceived = true;
     }
 }
 
@@ -113,6 +118,32 @@ bool phonePollWeather(PhoneWeather& out)
         out.days[i] = {(uint8_t)w.day, (uint8_t)w.icon, w.temp, w.high, w.low};
     }
     return true;
+}
+
+bool phonePollMusic(PhoneMusic& out)
+{
+    if (!musicReceived)
+    {
+        return false;
+    }
+    musicReceived = false;
+
+    MusicInfo& m = watch.getMusicInfo();
+    out.playing = m.state == 1;
+    out.title = m.title;
+    out.artist = m.artist;
+    out.app = m.appName;
+    return true;
+}
+
+void phoneMusicControl(MusicCommand cmd)
+{
+    static const Control CONTROLS[] = {MUSIC_TOGGLE, MUSIC_PREVIOUS, MUSIC_NEXT, VOLUME_UP,
+                                       VOLUME_DOWN};
+    if (watch.isConnected())
+    {
+        watch.musicControl(CONTROLS[(int)cmd]);
+    }
 }
 
 bool phoneConnected()

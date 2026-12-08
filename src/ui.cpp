@@ -32,6 +32,8 @@ lv_obj_t* uiButton(lv_obj_t* parent, const char* text, lv_event_cb_t cb, void* d
     lv_obj_t* btn = lv_button_create(parent);
     lv_obj_set_height(btn, 52);
     lv_obj_set_ext_click_area(btn, 6);
+    lv_obj_set_style_transform_width(btn, 1, LV_STATE_PRESSED);
+    lv_obj_set_style_transform_height(btn, 1, LV_STATE_PRESSED);
     lv_obj_add_event_cb(btn, cb, LV_EVENT_CLICKED, data);
     lv_obj_t* l = lv_label_create(btn);
     lv_label_set_text(l, text);

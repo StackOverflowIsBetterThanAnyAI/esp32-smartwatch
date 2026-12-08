@@ -25,6 +25,24 @@ struct PhoneWeather
     WeatherDay days[7];
 };
 
+struct PhoneMusic
+{
+    bool playing = false;
+    String title;
+    String artist;
+    String app;
+};
+
+// Order matters, phone.cpp maps it to Chronos commands
+enum class MusicCommand
+{
+    PlayPause,
+    Previous,
+    Next,
+    VolumeUp,
+    VolumeDown,
+};
+
 // Call after rtcInit(), the phone link starts with the time from the clock chip.
 void phoneInit();
 
@@ -36,6 +54,10 @@ bool phonePollNotification(PhoneNotification& out);
 
 // Returns true when the phone sent new weather data.
 bool phonePollWeather(PhoneWeather& out);
+
+// Returns true when the song or play state changed on the phone.
+bool phonePollMusic(PhoneMusic& out);
+void phoneMusicControl(MusicCommand cmd);
 
 bool phoneConnected();
 void phoneSetBattery(int percent);
