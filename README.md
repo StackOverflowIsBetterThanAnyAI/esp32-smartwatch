@@ -1,6 +1,6 @@
 # ESP32 Smartwatch
 
-A DIY smartwatch built on the **Waveshare ESP32-S3-Touch-LCD-1.69**, connected to an Android phone through the **Chronos** app.
+A DIY smartwatch built on the [**Waveshare ESP32-S3-Touch-LCD-1.69**](https://www.berrybase.de/en/waveshare-esp32-s3-touch-lcd-169-1.69-display-240-280-wi-fi-bluetooth-5-512kb-sram), connected to an Android phone through the **Chronos** app.
 
 ## Roadmap
 
