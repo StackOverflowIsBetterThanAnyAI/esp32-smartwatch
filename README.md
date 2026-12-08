@@ -17,7 +17,8 @@ A DIY smartwatch built on the **Waveshare ESP32-S3-Touch-LCD-1.69**, connected t
 | 7b  | No stale data       | After a power loss, show "--:--" until the phone syncs | ✅ done                             |
 | 8   | Music remote        | Play/pause/next/previous/volume                        | ✅ done                             |
 | 8b  | Accessibility       | WCAG 2.2 contrast, tap feedback, confirm and undo      | ✅ done                             |
-| 9   | Display automation  | Raise wrist = on, off after 8 s                        |                                     |
+| 9a  | Screen timeout      | Off after 8 s, PWR / tap / notification = on           | ✅ done                             |
+| 9b  | Raise to wake       | Raise wrist = on                                       |                                     |
 | 10  | Step counter        | Steps today, stats for 7/30 days                       |                                     |
 | 11  | Date and events     | Calendar week, event reminders                         |                                     |
 | 12  | Mini games          | Tilt ball, tic-tac-toe, flashlight                     |                                     |
@@ -86,6 +87,14 @@ Tap the **envelope** to open the list (newest first). Tap an entry to read it, *
 
 In Chronos, turn on weather, switch on **weather updates** and allow location access. Chronos only sends weather when it fetches new weather itself (update interval or manual refresh in the app), not when the watch connects. Until then the watch face shows a grey cloud with `--°`. Tap the weather line for the weather page.
 
+## Screen on and off
+
+The screen turns off 8 s after the last touch (`SCREEN_TIMEOUT_MS` in [src/config.h](src/config.h)). Bluetooth and the clock keep running.
+
+- **Tap** the screen to wake it. This tap only wakes, it does not press anything.
+- **Short press on PWR** switches the screen on or off.
+- A **new notification** wakes the screen, it stays on until the popup closes.
+
 ## Time after a power loss
 
 If the clock chip loses power (without a battery: every time USB is unplugged), the watch shows `--:--` and **"Connect phone"** until the app sends the time. Notifications that arrive in that time are stored without date/time.
@@ -112,7 +121,7 @@ Checked against WCAG 2.2 AA where it applies to a watch without screen reader:
 - **Nothing moves by itself:** long text is cut with "..." instead of scrolling.
 - **Smallest text** is 16 px.
 
-Once everything looks right, we continue with step 9 (display automation).
+Next: step 9b (raise to wake).
 
 ### Still open from step 3 (needs a battery)
 

@@ -1,6 +1,7 @@
 #include "touch.h"
 #include "config.h"
 #include "pins.h"
+#include "screen.h"
 #include <Arduino.h>
 #include <Wire.h>
 #include <lvgl.h>
@@ -80,6 +81,7 @@ static void readCb(lv_indev_t*, lv_indev_data_t* data)
     // Debounce: the CST816T drops out for single reads while the finger is still down.
     static constexpr int RELEASE_READS = 3;
     static int emptyReads = RELEASE_READS;
+    static bool wakeTouch = false;
 
     int16_t x, y;
     bool pressed = readChip(x, y);
@@ -94,9 +96,20 @@ static void readCb(lv_indev_t*, lv_indev_data_t* data)
         emptyReads++;
         pressed = emptyReads < RELEASE_READS;
     }
+
+    if (pressed && !screenIsOn())
+    {
+        wakeTouch = true;
+        screenWake();
+    }
+    if (!pressed)
+    {
+        wakeTouch = false;
+    }
+
     data->point.x = lastX;
     data->point.y = lastY;
-    data->state = pressed ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+    data->state = pressed && !wakeTouch ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
 }
 
 void touchInit()

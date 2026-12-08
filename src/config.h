@@ -22,5 +22,8 @@ constexpr bool TOUCH_MIRROR_Y = false;
 // Notifications kept in flash, the oldest is dropped when full
 constexpr int NOTIFY_MAX = 20;
 
+// Display turns off this long after the last touch
+constexpr uint32_t SCREEN_TIMEOUT_MS = 8000;
+
 // Hold PWR this long to power off
 constexpr uint32_t POWER_OFF_HOLD_MS = 2000;

@@ -4,6 +4,7 @@
 #include "phone.h"
 #include "power.h"
 #include "rtc.h"
+#include "screen.h"
 #include "touch.h"
 #include "ui.h"
 #include "weather.h"
@@ -226,6 +227,7 @@ void loop()
     if (phonePollNotification(n))
     {
         Serial.printf("Notification from %s: %s\n", n.app.c_str(), n.title.c_str());
+        screenWake();
         notifyAdd(n);
         showNotifyCount();
         lv_timer_handler();
@@ -248,10 +250,23 @@ void loop()
     }
     showTime();
 
-    if (powerPollButtons() == ButtonEvent::PowerLong)
+    const ButtonEvent button = powerPollButtons();
+    if (button == ButtonEvent::PowerLong)
     {
         powerOff();
     }
+    else if (button == ButtonEvent::PowerShort)
+    {
+        if (screenIsOn())
+        {
+            screenOff();
+        }
+        else
+        {
+            screenWake();
+        }
+    }
+    screenLoop();
 
     lv_timer_handler();
     delay(20);

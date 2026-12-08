@@ -395,6 +395,11 @@ int notifyCount()
     return count;
 }
 
+bool notifyPopupOpen()
+{
+    return popup != nullptr;
+}
+
 void notifyOpenList()
 {
     buildList();
